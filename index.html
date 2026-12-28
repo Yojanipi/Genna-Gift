@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genna secret friend</title>
+<meta name="claude:search" content="A secret friend (Secret Santa) draw for a family at Ethiopian Christmas (Genna). Add names, then send each person a private link showing who they give a gift to.">
+<style>
+:root{--bg:#f3f7f4;--fg:#14322a;--card:#fff;--a:#0b6b47;--on:#fff;--y:#e7ad1b;--r:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f201b;--fg:#eaf3ee;--card:#19302a;--a:#4cc690;--on:#08150f;--r:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f201b;--fg:#eaf3ee;--card:#19302a;--a:#4cc690;--on:#08150f;--r:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:20px/1.45 system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:24px 18px}
+.flag{height:8px;background:linear-gradient(90deg,#078930 33%,#fcdd09 33% 66%,#da121a 66%)}
+h1{font:700 2rem/1.15 Georgia,serif;margin:8px 0 12px}
+button,input{font:inherit;width:100%;padding:16px;border-radius:14px;margin:6px 0;border:2px solid var(--a)}
+input{background:var(--card);color:var(--fg)}
+button{background:var(--a);color:var(--on);font-weight:700;cursor:pointer}
+.plain{background:var(--card);color:var(--fg)}
+button:disabled{opacity:.4}
+.big{font-size:2.6rem;font-weight:800;margin:24px 0;padding:28px 10px;background:var(--card);border:4px dashed var(--y);border-radius:20px;overflow-wrap:anywhere}
+.err{color:var(--r);min-height:1.4em;margin:4px 0}
+</style></head><body><div class="flag"></div><main id="app"></main>
+<script>
+const URL0=location.href.split('#')[0],KEY='genna-links',app=document.getElementById('app');
+let s={names:[],to:null};
+try{s=JSON.parse(localStorage.getItem(KEY))||s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+function el(tag,text,cls,click){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;app.append(e);return e}
+const enc=t=>'f-'+[...new TextEncoder().encode(t.padEnd(40))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const dec=h=>new TextDecoder().decode(Uint8Array.from(h.slice(2).match(/../g),x=>parseInt(x,16))).trim();
+function friend(name){
+app.textContent='';el('h1','🎄 መልካም ገና');
+el('p','Tap the button to see your secret friend.');
+const b=el('button','🎁 Show my friend','',()=>{b.remove();el('p','You will give a gift to');el('div',name,'big');el('p','Keep it secret 🤫')});
+}
+function setup(msg=''){
+app.textContent='';el('h1','🎄 Genna secret friend');
+el('p','Write everyone’s name. At least 3 people.');
+const f=el('form',''),inp=document.createElement('input'),add=document.createElement('button');
+inp.placeholder='Name';inp.maxLength=20;inp.setAttribute('aria-label','Name');add.textContent='Add name';add.className='plain';f.append(inp,add);
+f.onsubmit=e=>{e.preventDefault();const n=inp.value.trim();if(!n)return;
+if(s.names.includes(n))return setup('That name is already there.');s.names.push(n);save();setup()};
+el('p',msg,'err');
+s.names.forEach((n,i)=>el('button',n+'  ✕','plain',()=>{s.names.splice(i,1);save();setup()}));
+el('button','Mix the names','',()=>{
+const o=s.names.map((_,i)=>i);
+for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+s.to=[];o.forEach((p,i)=>s.to[p]=o[(i+1)%o.length]);save();links()}).disabled=s.names.length<3;
+}
+function links(){
+app.textContent='';scrollTo(0,0);el('h1','Send each person their message');
+el('p','Send it privately. Don’t open other people’s links.');
+s.names.forEach((n,i)=>{
+const text='ሰላም '+n+'! Open your secret friend: '+URL0+'#'+enc(s.names[s.to[i]]);
+const b=el('button','Copy message for '+n,'',async()=>{
+try{await navigator.clipboard.writeText(text);b.textContent='Copied for '+n+' ✓'}
+catch(e){const t=document.createElement('textarea');t.value=text;t.readOnly=true;t.style.width='100%';b.after(t);t.select()}})});
+let sure=false;const r=el('button','Start again','plain',()=>{
+if(!sure){sure=true;r.textContent='Tap again. Old links will not match the new draw';return}
+s.to=null;save();setup()});
+}
+function route(){const h=location.hash.slice(1);
+if(/^f-([0-9a-f]{2})+$/.test(h))friend(dec(h));else s.to?links():setup()}
+addEventListener('hashchange',route);route();
+</script></body></html>
